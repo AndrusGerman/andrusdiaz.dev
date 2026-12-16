@@ -192,23 +192,51 @@ export function previewRose(canvas: HTMLCanvasElement) {
   const bins = sampleFlower();
   const section = canvas.closest('.rose-feature')!;
   const motion = () => document.documentElement.dataset.motion !== 'reduced';
+  const button = section.querySelector<HTMLButtonElement>('[data-bloom]')!;
+  const phrase = section.querySelector<HTMLElement>('[data-phrase]')!;
+  const messages = [
+    ['es', 'Te amo'],
+    ['fr', 'Je t’aime'],
+    ['it', 'Ti amo'],
+    ['eu', 'Maite zaitut'],
+    ['pt', 'Eu te amo'],
+    ['ca', 'T’estimo'],
+    ['en', 'I love you'],
+    ['gl', 'Ámote'],
+  ];
+  let message = 0,
+    restart = -1,
+    last = 0,
+    elapsed = 0,
+    spin = 0;
+  let drag: { id: number; x: number; angle: number } | undefined;
   let frame = 0,
     angle = 0,
     target = 0,
     progress = 0,
     visible = false;
-  function draw() {
+  function draw(now: number) {
     frame = 0;
     if (!visible || document.hidden) return;
+    const moving = motion();
+    if (moving && now - last < (drag ? 15 : 38)) {
+      schedule();
+      return;
+    }
+    elapsed += Math.min(0.08, (now - last) / 1000);
+    last = now;
     const rect = canvas.getBoundingClientRect();
     const natural = clamp((innerHeight - rect.top) / Math.min(innerHeight * 0.78, rect.height * 0.8));
-    const amount = motion() ? natural : 1;
-    progress = motion() ? progress + (amount - progress) * 0.15 : 1;
-    angle = motion() ? angle + (target - angle) * 0.13 : 0;
+    if (!moving || now - restart > 2250) restart = -1;
+    const amount = restart < 0 ? natural : clamp((now - restart) / 1730);
+    progress = moving ? progress + (amount - progress) * 0.24 : 1;
+    angle = moving ? angle + (target - angle) * (drag ? 0.55 : 0.2) : 0;
     const w = canvas.width,
       h = canvas.height;
     const scale = Math.min(w / 4.85, h / 6.1);
-    const a = angle + (progress - 1) * 1.35;
+    const pass = clamp((innerHeight - rect.top) / (innerHeight + rect.height));
+    const a =
+      spin + angle + (progress - 1) * 2.65 + (moving ? (pass - 0.5) * 1.8 + 0.35 * sin(elapsed * 0.72) : 0);
     const sa = sin(a),
       ca = cos(a);
     ctx!.clearRect(0, 0, w, h);
@@ -234,7 +262,7 @@ export function previewRose(canvas: HTMLCanvasElement) {
         }
       }
     }
-    if (Math.abs(amount - progress) > 0.001 || Math.abs(angle - (motion() ? target : 0)) > 0.001) schedule();
+    if (moving) schedule();
   }
   function schedule() {
     if (visible && !frame) frame = requestAnimationFrame(draw);
@@ -249,18 +277,59 @@ export function previewRose(canvas: HTMLCanvasElement) {
     visible = entry.isIntersecting;
     schedule();
   });
-  observer.observe(section);
+  observer.observe(canvas);
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
   const input = new AbortController();
   const { signal } = input;
+  function bloom() {
+    message = (message + 1) % messages.length;
+    const [lang, text] = messages[message];
+    phrase.lang = lang;
+    phrase.textContent = text;
+    if (motion()) {
+      progress = 0;
+      restart = performance.now();
+    }
+    schedule();
+  }
+  button.disabled = false;
+  button.addEventListener('click', bloom, { signal });
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, angle: spin + angle };
+      target = 0;
+      canvas.setPointerCapture(e.pointerId);
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'pointerup',
+    (e) => {
+      if (drag?.id === e.pointerId && Math.abs(e.clientX - drag.x) < 5) bloom();
+      drag = undefined;
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'lostpointercapture',
+    () => {
+      drag = undefined;
+    },
+    { signal },
+  );
   window.addEventListener('scroll', schedule, { passive: true, signal });
   document.addEventListener('visibilitychange', schedule, { signal });
   canvas.addEventListener(
     'pointermove',
     (e) => {
       if (!e.isPrimary) return;
-      target = (e.offsetX / canvas.clientWidth - 0.5) * 1.55;
+      if (drag?.id === e.pointerId) {
+        spin = drag.angle + ((e.clientX - drag.x) * TAU) / canvas.clientWidth;
+        angle = 0;
+      } else if (motion()) target = (e.offsetX / canvas.clientWidth - 0.5) * 1.1;
       schedule();
     },
     { signal },

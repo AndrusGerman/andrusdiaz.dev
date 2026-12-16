@@ -92,9 +92,13 @@
 .rose-links .action { background:var(--pink); color:#220917; }
 .rose-links .action:hover { background: #ffb9cf; }
 .rose-art { position:relative; height:min(65svh,48vw); min-height:420px; }
-.rose-art canvas { position:absolute; width:120%; height:115%; inset:-9% -10%; }
+.rose-art canvas { position:absolute; width:120%; height:112%; inset:-11% -10%; touch-action:pan-y pinch-zoom; cursor:grab; }
+.rose-art canvas:active { cursor:grabbing; }
 .rose-stats { position:absolute; inset:auto 12% 0; display:flex; align-items:center; gap:1rem; font:.72rem var(--mono); letter-spacing:.1em; color:#efabc0; }
 .rose-stats i { height:1px; flex:1; background:#eb8da858; }
+.rose-stats [data-phrase] { color:#fff0f8; font:italic clamp(1.3rem,2.3vw,2.7rem)/1.2 var(--serif); letter-spacing:0; }
+.rose-stats button { min-height:44px; font:.85rem var(--mono); }
+.rose-stats button:hover { color:#fff; }
 .experience-row { position:relative; transition: background-color .4s; }
 .experience-row::before { content:""; position:absolute; inset: auto 0 0; height:1px; background:currentColor; transform:scaleX(var(--trace,0)); transform-origin:left; opacity:.45; }
 .experience-row:hover { background-color:#8fe6ec0a; }

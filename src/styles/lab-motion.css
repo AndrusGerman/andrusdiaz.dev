@@ -53,9 +53,12 @@
   transform: scaleX(var(--progress, 0));
   transform-origin: left;
 }
-.lab-aura .aura-image {
+.aura-player {
   grid-column: 2;
   grid-row: 1;
+  --control: #b9baff;
+}
+.lab-aura .aura-image {
   position: relative;
   z-index: auto;
   inset: auto;
@@ -106,6 +109,21 @@
   transform-style: preserve-3d;
   --face: #e9e9ce;
   --number: #324a34;
+  transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.25, 1.4);
+  touch-action: manipulation;
+}
+.deal-card:hover,
+.deal-card:focus-visible {
+  translate: 0 -7%;
+}
+.deal-card[aria-pressed='true'] {
+  translate: 0 -14%;
+}
+.deal-card[aria-pressed='true'] .deal-face {
+  box-shadow:
+    0 0 0 3px #dadcce,
+    0 0 0 5px #345225,
+    0 1rem 1.5rem #28481945;
 }
 .deal-card:nth-child(2) {
   --face: #d2eb98;
@@ -159,10 +177,96 @@
 .deal-caption {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
   margin: 3rem 0 0.9rem;
   font: 0.75rem var(--mono);
   letter-spacing: 0.05em;
+}
+.deal-caption button {
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+.deal-caption button:hover {
+  text-decoration: underline;
+}
+.deal-caption [data-deal] {
+  text-align: right;
+}
+.reel-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  color: var(--control, #a4ffd8);
+  padding: 0.25rem 1rem;
+  background: #071a18;
+}
+.reel-controls[hidden],
+.reel-frame canvas[hidden] {
+  display: none;
+}
+.aura-player .reel-controls {
+  background: none;
+  padding-inline: 8%;
+}
+.slime-screen canvas,
+.aura-image canvas {
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+}
+.aura-image canvas {
+  cursor: crosshair;
+}
+.reel-controls button {
+  min-height: 44px;
+  font: 0.85rem var(--mono);
+  white-space: nowrap;
+  transition:
+    color 0.22s,
+    transform 0.22s;
+}
+.reel-controls button:hover {
+  color: #fff;
+  transform: translateX(3px);
+}
+.reel-controls input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  appearance: none;
+  cursor: ew-resize;
+  color: inherit;
+  background: linear-gradient(to right, currentColor calc(var(--progress, 0) * 100%), #b7d8dd44 0) center/100%
+    3px no-repeat;
+}
+.reel-controls input::-webkit-slider-thumb {
+  appearance: none;
+  background: currentColor;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: 0 0 13px currentColor;
+}
+.reel-controls input::-moz-range-thumb {
+  background: currentColor;
+  width: 13px;
+  height: 13px;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 13px currentColor;
+}
+.reel-controls input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.fly-example summary {
+  cursor: pointer;
+  font: 0.85rem var(--mono);
+  margin-top: 1rem;
+  padding-block: 0.75rem;
+}
+.fly-example pre {
+  margin-block: 0.5rem 1rem;
 }
 .poker-deal .reel-meter i {
   background: #497839;
@@ -193,13 +297,23 @@ html[data-motion='full'] .reel-frame {
     margin-block: 4rem;
   }
   .aura-copy,
-  .lab-aura .aura-image {
+  .aura-player {
     grid-column: auto;
     grid-row: auto;
   }
-  .lab-aura .aura-image {
-    max-width: min(90vw, 68svh);
+  .aura-player {
+    width: min(100%, 75svh);
     margin-inline: auto;
+  }
+  .aura-player .reel-controls {
+    padding-inline: 0;
+  }
+  .reel-controls {
+    gap: 1rem;
+    padding-inline: 0.75rem;
+  }
+  .reel-controls button {
+    font-size: 0.78rem;
   }
   .aura-copy h3,
   .poker-heading > h3 {
@@ -234,6 +348,37 @@ html[data-motion='full'] .reel-frame {
   }
   .exhibit-media:hover .capture-zoom {
     color: var(--orange);
+  }
+}
+/* Leave room for the fixed navigation and controls on short screens. */
+@media (max-height: 750px) {
+  .reel-frame .slime-screen {
+    max-width: max(220px, calc((100svh - var(--header-height) - 132px) * 1.61));
+    margin-inline: auto;
+  }
+  .aura-player {
+    max-width: max(215px, calc((100svh - var(--header-height) - 88px) * 1.22));
+    margin-inline: auto;
+  }
+}
+@media (max-height: 490px) {
+  .arcade-top {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.6rem;
+  }
+  .poker-deal {
+    padding: 0.8rem 0 0;
+    max-width: 85svh;
+    margin-inline: auto;
+  }
+  .deal-face strong {
+    font-size: 2.25rem;
+  }
+  .deal-caption {
+    margin: 1.25rem 0 0.5rem;
+  }
+  .reel-controls {
+    padding-block: 0;
   }
 }
 @media (max-width: 600px) {

@@ -3,23 +3,51 @@ import { Image } from 'astro:assets';
 import kaidoImage from '../assets/work/kaido-group.png';
 import pabiloImage from '../assets/work/pabilo.png';
 import linkoImage from '../assets/work/linko-live.png';
+import '../styles/product-scenes.css';
 interface Project { id: string; eyebrow: string; title: string; description: string; stack: string; status: string; accent: string }
 interface Props { projects: Project[] }
 const { projects } = Astro.props;
 const features = [
-  { key: 'kaido', project: projects.find(p => p.title === 'Kaido')!, name: 'Kaido Group', lead: 'Un lugar para\nconstruir.', role: 'FUNDADOR / PRODUCTO / PLATAFORMA', image: kaidoImage, full: '/projects/kaido-group.png', alt: 'Página pública de Kaido Group con su laboratorio de productos', url: 'https://kaidogroup.tech/', caption: 'CAPTURA DEL SITIO / KAIDO GROUP', note: 'De la idea al producto. Y del producto a una base que lo sostenga.' },
-  { key: 'pabilo', project: projects.find(p => p.title === 'Pabilo')!, name: 'Pabilo', lead: 'Del pago\na la certeza.', role: 'CREADOR / VERIFICACIÓN DE PAGOS', image: pabiloImage, full: '/projects/pabilo.png', alt: 'Página pública de Pabilo, sistema de verificación de pagos para Venezuela', url: 'https://pabilo.app/', caption: 'CAPTURA DEL PRODUCTO / PABILO', note: 'Backend, panel, API e integraciones para cerrar el recorrido de un pago.' },
-  { key: 'linko', project: projects.find(p => p.title === 'linko.store')!, name: 'linko.store', lead: 'La operación\ntiene que fluir.', role: 'PRODUCTO / VENTAS E INVENTARIO', image: linkoImage, full: '/projects/linko-live.png', alt: 'Pantalla pública de bienvenida y acceso a Linko, sin datos de clientes', url: 'https://linko.store/', caption: 'CAPTURA PÚBLICA / ACCESO A LINKO', note: 'Una interfaz para trabajar. Un backend preparado para seguir creciendo.' },
-];
+  { key: 'kaido', project: projects.find(p => p.title === 'Kaido')!, name: 'Kaido Group', lead: 'Un lugar para\nconstruir.', role: 'FUNDADOR / PRODUCTO / PLATAFORMA', image: kaidoImage, full: '/projects/kaido-group.png', alt: 'Página pública de Kaido Group con su laboratorio de productos', url: 'https://kaidogroup.tech/', caption: 'CAPTURA DEL SITIO / KAIDO GROUP' },
+  { key: 'pabilo', project: projects.find(p => p.title === 'Pabilo')!, name: 'Pabilo', lead: 'Del pago\na la certeza.', role: 'CREADOR / VERIFICACIÓN DE PAGOS', image: pabiloImage, full: '/projects/pabilo.png', alt: 'Página pública de Pabilo, sistema de verificación de pagos para Venezuela', url: 'https://pabilo.app/', caption: 'CAPTURA DEL PRODUCTO / PABILO' },
+  { key: 'linko', project: projects.find(p => p.title === 'linko.store')!, name: 'linko.store', lead: 'La operación\ntiene que fluir.', role: 'PRODUCTO / VENTAS E INVENTARIO', image: linkoImage, full: '/projects/linko-live.png', alt: 'Pantalla pública de bienvenida y acceso a Linko, sin datos de clientes', url: 'https://linko.store/', caption: 'CAPTURA PÚBLICA / ACCESO A LINKO' },
+] as const;
 const identity = projects.find(p => p.title === 'Kroma')!;
 const observability = projects.find(p => p.title === 'Agnostiko')!;
+const scenes = {
+  kaido: [
+    ['Kroma', 'Kroma gestiona el acceso a los productos.'],
+    ['Pabilo', 'Pabilo verifica los pagos de los comercios.'],
+    ['Linko', 'Linko conecta la venta con el inventario.'],
+  ],
+  pabilo: [
+    ['Pago', 'La tienda recibe la referencia del pago.'],
+    ['Consulta', 'La tienda consulta la referencia en la API.'],
+    ['Resultado', 'Pabilo devuelve el resultado de la verificación.'],
+  ],
+  linko: [
+    ['Producto', 'El comercio elige un producto del inventario.'],
+    ['Venta', 'El artículo pasa al pedido del cliente.'],
+    ['Stock', 'La venta descuenta una unidad del inventario.'],
+  ],
+  kroma: [
+    ['Producto', 'Una aplicación solicita identificar al usuario.'],
+    ['Identidad', 'Kroma comprueba la identidad del usuario.'],
+    ['Acceso', 'La sesión permite volver a la aplicación.'],
+  ],
+  agnostiko: [
+    ['Petición', 'La aplicación envía una solicitud al servicio.'],
+    ['Traza', 'OpenTelemetry enlaza los pasos de la petición.'],
+    ['Análisis', 'Grafana permite explorar dónde se consume el tiempo.'],
+  ],
+};
 ---
 
 <section class="work-gallery" id="proyectos" aria-labelledby="work-title">
   <div class="work-intro page-shell">
     <p class="kicker">EL TRABAJO / DEL OTRO LADO DEL DEPLOY</p>
     <div><h2 id="work-title">Ahora sí.<br/><em>Entra a ver.</em></h2><p>Productos que construyo y opero.<br/>Cada uno tiene su problema, su forma y su historia.</p></div>
-    <nav class="work-jumps" aria-label="Explorar el trabajo"><a href="#caso-kaido">01 / Kaido</a><a href="#caso-pabilo">02 / Pabilo</a><a href="#caso-linko">03 / Linko</a><a href="#laboratorio">Ir al laboratorio <span aria-hidden="true">↘</span></a></nav>
+    <nav class="work-jumps" aria-label="Explorar el trabajo"><a href="#caso-kaido">01 / Kaido</a><a href="#caso-pabilo">02 / Pabilo</a><a href="#caso-linko">03 / Linko</a><a href="#caso-kroma">04 / Kroma</a><a href="#caso-agnostiko">05 / Agnostiko</a><a href="#laboratorio">Ir al laboratorio <span aria-hidden="true">↘</span></a></nav>
   </div>
   {features.map((feature, index) => (
     <article class={'work-exhibit exhibit--' + feature.key} id={'caso-' + feature.key} data-work-exhibit>
@@ -28,18 +56,98 @@ const observability = projects.find(p => p.title === 'Agnostiko')!;
         <div class="exhibit-watermark" aria-hidden="true">{feature.name}</div>
         <a class="exhibit-media" href={feature.full} target="_blank" rel="noopener" data-exhibit-media data-image-viewer data-image-alt={feature.alt} data-image-title={feature.name} aria-label={'Ampliar captura de ' + feature.name}>
           <div class="capture-chrome" aria-hidden="true"><i></i><i></i><i></i><span>{new URL(feature.url).hostname}</span><b>↗</b></div>
-          <Image src={feature.image} alt={feature.alt} widths={[480, 960, feature.image.width]} sizes="(max-width: 760px) 94vw, 76vw" format="webp" loading="lazy" decoding="async" />
+          <Image src={feature.image} alt={feature.alt}
+            style={'aspect-ratio:' + feature.image.width + '/' + feature.image.height}
+            widths={[480, 960, feature.image.width]} sizes="(max-width: 1099px) 94vw, 51vw"
+            format="webp" loading="lazy" decoding="async" />
           <span class="capture-zoom">AMPLIAR CAPTURA <span aria-hidden="true">↗</span></span>
         </a>
         <div class="exhibit-copy page-shell"><p class="exhibit-name">{feature.name}</p><h3>{feature.lead.split('\n').map((line, i) => i === 0 ? <>{line}<br/></> : <em>{line}</em>)}</h3><p class="exhibit-description">{feature.project.description}</p><a class="exhibit-link" href={feature.url} target="_blank" rel="noopener noreferrer">Explorar {feature.name} <span aria-hidden="true">↗</span></a></div>
-        <div class="exhibit-footer"><p>{feature.note}</p><span>{feature.project.stack}</span><small>{feature.caption}</small></div>
+        <div class="exhibit-footer product-footer">
+          <div class="product-scene" data-product={feature.key} data-step="2">
+            <svg class="flow-illustration" viewBox="0 0 156 80" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              {feature.key === 'kaido' && <>
+                <ellipse cx="76" cy="40" rx="65" ry="26" opacity=".28" stroke-dasharray="2 5"/>
+                <path class="flow-rail" d="M16 45 78 39 107 12 M78 39l41 22"/>
+                <g class="orbit-node" data-node="0"><path d="M16 45 78 39"/><circle cx="16" cy="45" r="11"/><path d="M12 40v10m8-10-7 5 7 5"/></g>
+                <g class="orbit-node" data-node="1"><path d="M78 39 107 12"/><circle cx="107" cy="12" r="11"/><path d="M104 17V7h4a3 3 0 0 1 0 6h-4"/></g>
+                <g class="orbit-node" data-node="2"><path d="M78 39 119 61"/><circle cx="119" cy="61" r="11"/><path d="M116 56v10h6"/></g>
+                <path class="flow-solid" d="M78 21 94 30V48L78 57 62 48V30Z"/>
+                <path d="M62 30 78 39 94 30M78 39V57M68 34l16-9"/>
+              </>}
+              {feature.key === 'pabilo' && <>
+                <path class="flow-rail" d="M7 40H149" stroke-dasharray="3 6"/>
+                <path class="flow-solid" d="M36 9h49v60l-8-5-8 5-8-5-8 5-8-5-9 5Z"/>
+                <path d="M46 20h18m-18 9h29m-29 8h29m-29 13h18"/>
+                <g class="payment-scan"><path d="M28 21H93" stroke-width="4"/><path d="M28 21H93" opacity=".22" stroke-width="13"/></g>
+                <g class="payment-check"><circle cx="108" cy="41" r="22" class="flow-solid"/><path d="m97 41 8 8 15-17" stroke-width="4" pathLength="1"/></g>
+              </>}
+              {feature.key === 'linko' && <>
+                <path class="flow-rail" d="M6 60H78M6 65H78M81 29h13l8 27h34l10-19H98"/>
+                {[11,34].map(x => <rect x={x} y="36" width="20" height="21" rx="2"/>)}
+                <path d="M19 36v6h4v-6m19 0v6h4v-6M81 29h13l8 27h34l10-19H98"/>
+                <circle cx="108" cy="64" r="3"/><circle cx="132" cy="64" r="3"/>
+                <g class="shop-box"><rect class="flow-solid" x="57" y="36" width="20" height="21" rx="2"/><path d="M65 36v6h4v-6"/></g>
+                <g class="shop-stock"><rect x="57" y="36" width="20" height="21" rx="2" stroke-dasharray="2 4"/><path d="M62 46h10"/></g>
+              </>}
+            </svg>
+            <div class="flow-controls" role="group" aria-label={'Explorar ' + feature.name}>
+              {scenes[feature.key].map(([label, detail], i) => (
+                <button type="button" disabled data-flow-step aria-pressed={i === 2} aria-describedby={feature.key + '-step-' + i}>{label}</button>
+                <span class="flow-detail" id={feature.key + '-step-' + i}>{detail}</span>
+              ))}
+            </div>
+          </div>
+          <div class="flow-meta"><span>{feature.project.stack}</span><small>{feature.caption}</small></div>
+        </div>
         <div class="exhibit-travel" aria-hidden="true"><i data-exhibit-progress></i></div>
       </div>
     </article>
   ))}
   <div class="systems-after page-shell">
     <div class="systems-heading"><p class="kicker">LO QUE SOSTIENE LA EXPERIENCIA</p><h3>También construyo<br/><em>lo que no se ve.</em></h3></div>
-    <article class="identity-story"><div class="identity-diagram" aria-hidden="true"><span class="identity-core">K</span><div><i>PRODUCTO</i><b>↔</b><i>IDENTIDAD</i><b>↔</b><i>ACCESO</i></div><small>ESQUEMA CONCEPTUAL / KROMA</small></div><div><p class="kicker">IDENTIDAD / ECOSISTEMA</p><h4>{identity.title}</h4><p>{identity.description}</p><span>{identity.stack}</span></div></article>
-    <article class="observability-story"><div><p class="kicker">OPERAR / OBSERVAR / RESPONDER</p><h4>{observability.title}</h4><p>{observability.description}</p><span>{observability.stack}</span></div><div class="signal-map" aria-hidden="true"><span>HTTP / gRPC</span><div><i>APLICACIÓN</i><b>→</b><i>TELEMETRÍA</i><b>→</b><i>CONTEXTO</i></div><div class="signal-bars">{[38, 66, 47, 88, 57, 74, 42, 94, 64, 51, 82, 43].map(h => <i style={{height:h+'%'}}></i>)}</div><small>REPRESENTACIÓN CONCEPTUAL / SIN MÉTRICAS EN VIVO</small></div></article>
+    {[identity, observability].map((project, index) => {
+      const key = index === 0 ? 'kroma' : 'agnostiko';
+      return (
+        <article class={index === 0 ? 'identity-story' : 'observability-story'} id={'caso-' + key}>
+          <div class="system-copy">
+            <p class="kicker">{index === 0 ? '04 / IDENTIDAD Y ACCESO' : '05 / OBSERVABILIDAD'}</p>
+            <h4>{project.title}</h4><p>{project.description}</p><span>{project.stack}</span>
+          </div>
+          <div class:list={['product-scene', index === 0 ? 'identity-diagram' : 'signal-map']} data-product={key} data-step="2">
+            {index === 0 ? (
+              <svg viewBox="0 0 320 128" class="identity-lock" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="160" cy="64" r="59" stroke-dasharray="1 6" opacity=".5"/>
+                <path class="flow-rail" d="M54 64H266" stroke-dasharray="4 6"/>
+                <path class="identity-route" d="M54 64H266" pathLength="1"/>
+                <rect x="10" y="47" width="44" height="34" rx="4"/><path d="M10 56H54M15 52h3m5 0h2"/>
+                <circle cx="160" cy="64" r="49" class="flow-solid"/>
+                <path class="lock-shackle" d="M147 59V48a13 13 0 0 1 26 0v11" stroke-width="4"/>
+                <rect x="139" y="59" width="42" height="32" rx="6" class="flow-solid"/>
+                <path d="M160 73v6" stroke-width="5"/>
+                <path d="M287 39q6 7 21 8v17q0 15-21 25-21-10-21-25V47q15-1 21-8Z"/>
+                <path class="identity-check" d="m277 64 7 7 13-15" stroke-width="3" pathLength="1"/>
+              </svg>
+            ) : (
+              <div class="signal-bars" aria-hidden="true">
+                {[38, 66, 47, 88, 57, 74, 42, 94, 64, 51, 82, 43].map((height, i) =>
+                  <i data-node={Math.floor(i / 4)} style={{height:height+'%'}}/>)}
+                <svg viewBox="0 0 320 100" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2">
+                  <path class="signal-trace" d="M0 80H49l10-25 13 38 14-50 13 21H131L146 24 157 75 176 8 196 50H232L246 29 264 65 282 42H320" pathLength="1"/>
+                </svg>
+              </div>
+            )}
+            <div class="flow-controls" role="group" aria-label={'Explorar ' + project.title}>
+              {scenes[key].map(([label, detail], i) => (
+                <button type="button" disabled data-flow-step aria-pressed={i === 2} aria-describedby={key + '-step-' + i}>{label}</button>
+                <span class="flow-detail" id={key + '-step-' + i}>{detail}</span>
+              ))}
+            </div>
+            <small>{index === 0 ? 'ESQUEMA DE ACCESO' : 'EJEMPLO ILUSTRATIVO · HTTP / gRPC'}</small>
+          </div>
+        </article>
+      );
+    })}
   </div>
 </section>
+<script>import '../scripts/product-scenes';</script>
