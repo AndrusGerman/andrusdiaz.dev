@@ -5,6 +5,65 @@ import type { createSystemsWorld } from './systems-world';
 gsap.registerPlugin(ScrollTrigger);
 type World = ReturnType<typeof createSystemsWorld>;
 
+function animatePortfolio() {
+  const each = (selector: string, fn: (element: HTMLElement, index: number) => void) =>
+    gsap.utils.toArray<HTMLElement>(selector).forEach(fn);
+
+  each('.work-intro h2, .systems-heading h3, .lab-intro h2, .experiment-archive article h3, .experience-heading h2, .practice-heading h2, .contact-heading h2', (element) => {
+    gsap.from(element, {
+      y: 48, clipPath: 'inset(0% 0% 104% 0%)', ease: 'power2.out',
+      scrollTrigger: { trigger: element, start: 'top 98%', end: 'top 56%', scrub: .45 },
+    });
+    const italic = element.querySelector('em');
+    if (italic) gsap.from(italic, {
+      opacity: .18, ease: 'none',
+      scrollTrigger: {trigger: element, start: 'top 88%', end: 'top 53%', scrub: .3},
+    });
+  });
+
+  each('.work-exhibit', (item, index) => {
+    const watermark = item.querySelector('.exhibit-watermark');
+    if (watermark) gsap.fromTo(watermark, {xPercent:-7}, {
+      xPercent:8, ease:'none',
+      scrollTrigger:{trigger:item, start:'top bottom',end:'bottom top',scrub:.6},
+    });
+    const copy = item.querySelector('.exhibit-copy')!;
+    gsap.from(copy.children, {
+      y: 38, opacity:.25, stagger:.08, ease:'power2.out',
+      scrollTrigger:{trigger:copy,start:'top 96%',end:'top 49%',scrub:.35},
+    });
+    const media = item.querySelector('.exhibit-media');
+    if (media) gsap.from(media, {
+      clipPath: index===2 ? 'inset(0 0 0 95%)' : 'inset(0 95% 0 0)', ease:'power2.out',
+      scrollTrigger:{trigger:media,start:'top 99%',end:'top 55%',scrub:.4},
+    });
+  });
+
+  each('.identity-diagram,.signal-map,.bombona-captures,.poker-stage,.lab-kazumi [data-image-viewer],.lab-fly pre', (item,index) => {
+    gsap.from(item, {
+      scale:.86, rotate:index%2 ? 3 : -3, y:45, ease:'power2.out',
+      scrollTrigger:{trigger:item,start:'top bottom',end:'top 48%',scrub:.6},
+    });
+  });
+  gsap.from('.signal-bars i', {
+    scaleY:.08, transformOrigin:'bottom', stagger:.05,
+    scrollTrigger:{trigger:'.signal-map',start:'top 85%', end:'center center',scrub:.4},
+  });
+  each('.experience-row', row => {
+    const tracker={trigger:row,start:'top 95%',end:'top 62%',scrub:.4};
+    gsap.fromTo(row, {'--trace':0}, {'--trace':1, ease:'none',scrollTrigger:tracker});
+    gsap.from(row.children, {opacity:.25,y:34,stagger:.12,scrollTrigger:tracker});
+  });
+  each('.tool-groups article', column => {
+    gsap.from(column.querySelectorAll('li'), {
+      y:24,opacity:.15,stagger:.1,scrollTrigger:{trigger:column,start:'top 95%',end:'top 56%',scrub:.3},
+    });
+  });
+  gsap.from('.contact-arrow', { rotation: -85, scale:.55, ease:'power2.out',
+    scrollTrigger:{trigger:'.contact-section',start:'top 85%',end:'top 10%',scrub:.7},
+  });
+}
+
 function init() {
   const cinema = document.querySelector<HTMLElement>('[data-cinema]');
   const stage = document.querySelector<HTMLElement>('[data-cinema-stage]');
@@ -19,6 +78,7 @@ function init() {
   const progressBar = document.querySelector<HTMLElement>('[data-cinema-progress]');
   const chapterLabel = document.querySelector<HTMLElement>('[data-chapter-index]');
   const sceneLabel = document.querySelector<HTMLElement>('[data-scene-label]');
+  const chapterLinks = cinema.querySelectorAll<HTMLAnchorElement>('.chapter-links a');
   const labels = ['01 / EL ORIGEN', '02 / CONSTRUIR', '03 / DARLE MUNDO', '04 / OPERAR'];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = window.matchMedia('(min-width: 1100px)');
@@ -56,7 +116,7 @@ function init() {
   }
 
   function rememberView() {
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-cinema],.work-intro,[data-work-exhibit],.systems-after,.lab-intro,[data-lab-scene],#trayectoria,.practice-section,#contacto,.site-footer'));
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-cinema],.work-intro,[data-work-exhibit],.systems-after,#rose,.lab-intro,[data-reel],[data-lab-scene],#trayectoria,.practice-section,#contacto,.site-footer'));
     const line = (header?.offsetHeight ?? 96) + 32;
     const element = sections.find((section) => {
       const rect = section.getBoundingClientRect();
@@ -69,7 +129,7 @@ function init() {
       const index = acts.findIndex((act) => { const bounds = act.getBoundingClientRect(); return bounds.top <= line && bounds.bottom > line; });
       progress = cinema!.classList.contains('cinema-enhanced') ? worldProgress : chapterProgress(Math.max(0, index));
     }
-    return { element, progress };
+    return { element, progress, top: rect.top };
   }
 
   function restoreView(view: ReturnType<typeof rememberView>) {
@@ -82,13 +142,27 @@ function init() {
       window.scrollTo({ top: scrollY + act.getBoundingClientRect().top - (header?.offsetHeight ?? 96), behavior: 'instant' });
     } else {
       const rect = view.element.getBoundingClientRect();
-      window.scrollTo({ top: scrollY + rect.top + view.progress * Math.max(0, rect.height - innerHeight), behavior: 'instant' });
+      const staticReel = view.element.hasAttribute('data-reel') && document.documentElement.dataset.motion === 'reduced';
+      const offset = staticReel ? -(header?.offsetHeight ?? 96) - 16
+        : view.top >= 0 ? -view.top : view.progress * Math.max(0, rect.height - innerHeight);
+      window.scrollTo({ top: scrollY + rect.top + offset, behavior: 'instant' });
     }
     ScrollTrigger.update();
   }
 
+  const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('.main-nav a')).map(link => ({
+    link, section: document.querySelector<HTMLElement>(link.hash)!,
+  }));
   const updateHeader = () => {
     header?.classList.toggle('is-scrolled', window.scrollY > 32);
+    const limit = document.documentElement.scrollHeight - innerHeight;
+    header?.style.setProperty('--read', String(Math.min(1, Math.max(0, scrollY/Math.max(1,limit)))));
+    const line = innerHeight*.38;
+    for (const {link,section} of sections) {
+      const rect = section.getBoundingClientRect();
+      if (rect.top<=line && rect.bottom>line) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
     cancelAnimationFrame(viewFrame);
     viewFrame = requestAnimationFrame(() => {
       // Keep the last view from the old layout before resize reflows the document.
@@ -105,7 +179,11 @@ function init() {
     cinema!.dataset.progress = progress.toFixed(3);
     if (progressBar) progressBar.style.transform = 'scaleX(' + progress + ')';
     if (chapterLabel) chapterLabel.textContent = '0' + (chapter + 1) + ' / 04';
-    if (sceneLabel) sceneLabel.textContent = labels[chapter];
+    if (sceneLabel && sceneLabel.textContent !== labels[chapter]) sceneLabel.textContent = labels[chapter];
+    chapterLinks.forEach((link,i) => {
+      if(i === chapter) link.setAttribute('aria-current','step');
+      else link.removeAttribute('aria-current');
+    });
   }
 
   function rebuildMotion(preserveView = false, savedView?: ReturnType<typeof rememberView>) {
@@ -121,9 +199,12 @@ function init() {
     const layout = measureLayout();
     layoutKey = layout.key;
     document.documentElement.dataset.motion = isReduced ? 'reduced' : 'full';
+    updateHeader();
     toggle?.setAttribute('aria-pressed', String(isReduced));
     toggle?.setAttribute('aria-label', isReduced ? 'Activar movimiento' : 'Reducir movimiento');
     const label = toggle?.querySelector('.motion-label');
+    const icon = toggle?.querySelector('span[aria-hidden]');
+    if (icon) icon.textContent = isReduced ? '▶' : 'Ⅱ';
     if (label) label.textContent = isReduced ? 'Activar movimiento' : 'Pausar movimiento';
     if (isReduced) {
       cleanMotion = () => {};
@@ -138,6 +219,11 @@ function init() {
     try {
       context = gsap.context(() => {});
       context.add(() => {
+        const field = cinema!.querySelector('.signal-field');
+        gsap.to(field, {
+          yPercent:-8, scaleY:1.38, rotation:-6, ease:'none',
+          scrollTrigger:{trigger:cinema,start:'top top',end:'bottom bottom',scrub:.6},
+        });
         if (layout.heroFits) {
           cinema!.classList.add('cinema-enhanced');
           gsap.set(acts, { autoAlpha: 0 });
@@ -147,13 +233,13 @@ function init() {
             scrollTrigger: {
               id: 'cinema', trigger: cinema, pin: stage,
               start: 'top top', end: () => '+=' + Math.round(window.innerHeight * 3.6),
-              scrub: .7, anticipatePin: 1, invalidateOnRefresh: true,
+              scrub: .42, anticipatePin: 1, invalidateOnRefresh: true,
               onUpdate: (self) => showProgress(self.progress),
             },
           });
           for (let i = 1; i < acts.length; i += 1) {
-            story.to(acts[i - 1], { autoAlpha: 0, y: -65, filter: 'blur(5px)', duration: .25 }, i - .25);
-            story.fromTo(acts[i], { autoAlpha: 0, y: 85, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: .35 }, i - .12);
+            story.to(acts[i - 1], { autoAlpha: 0, y: -65, filter: 'blur(5px)', duration: .35 }, i - .31);
+            story.fromTo(acts[i], { autoAlpha: 0, y: 85, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: .36 }, i - .19);
           }
           story.to({}, { duration: .4 }, 3.15);
 
@@ -178,8 +264,8 @@ function init() {
               },
             });
             sequence.fromTo(media,
-              { rotateY: direction * -4, rotateX: 2, rotateZ: direction * -1.2, scale: .96 },
-              { rotateY: direction, rotateX: 0, rotateZ: 0, scale: 1, ease: 'none', duration: 1 }, 0);
+              { rotateY: direction * -12, rotateX: 6, rotateZ: direction * -2, scale: .93 },
+              { rotateY: direction, rotateX: 0, rotateZ: 0, scale: 1.015, ease: 'none', duration: 1 }, 0);
             if (meter) sequence.to(meter, { scaleX: 1, ease: 'none', duration: 1 }, 0);
           });
           document.querySelectorAll<HTMLElement>('[data-lab-scene]').forEach((scene) => {
@@ -191,6 +277,7 @@ function init() {
             });
           });
         }
+        animatePortfolio();
       });
       cleanMotion = () => {
         context?.revert();
@@ -266,7 +353,39 @@ function init() {
     window.scrollTo({ top: trigger.start + chapterProgress(index) * (trigger.end - trigger.start), behavior });
     return true;
   }
-  const onHashChange = () => { scrollToChapter(location.hash); };
+  // A lazy image or a pin changing height can shift an anchor mid-scroll.
+  // Track only explicit jumps. Manual scrolling always takes priority.
+  let jump: HTMLElement | null = null;
+  let jumpTimer: ReturnType<typeof setTimeout>;
+  function cancelJump() {
+    clearTimeout(jumpTimer);
+    jump = null;
+  }
+  function settleJump() {
+    if (!jump) return;
+    clearTimeout(jumpTimer);
+    jumpTimer = setTimeout(() => {
+      jump?.scrollIntoView({block:'start',behavior:'instant'});
+      jump = null;
+    }, 180);
+  }
+  function trackAnchor(hash:string) {
+    cancelJump();
+    if (!hash || scrollToChapter(hash)) return;
+    jump = document.getElementById(hash.slice(1));
+    settleJump();
+  }
+  const onHashChange = () => trackAnchor(location.hash);
+  const navigation = new AbortController();
+  const options = {signal:navigation.signal, passive:true};
+  window.addEventListener('scroll',settleJump,options);
+  for(const event of ['wheel','touchstart','keydown','pointerdown']) window.addEventListener(event,cancelJump,options);
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', event => {
+      if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || acts.some(act=>act.id && '#'+act.id===link.hash)) return;
+      trackAnchor(link.hash);
+    },options);
+  });
   const returningFromHistory = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward';
   window.addEventListener('hashchange', onHashChange);
 
@@ -312,11 +431,28 @@ function init() {
   dialog?.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
   dialog?.addEventListener('close', () => dialogImage?.removeAttribute('src'));
 
-  document.querySelectorAll<HTMLImageElement>('.work-gallery img,.experiment-archive img').forEach((image) => {
-    if (!image.complete) image.addEventListener('load', onResize, { once: true });
+  // Image dimensions are present in Astro's markup. Refresh only if the
+  // actual media box changes, instead of interrupting every anchor jump.
+  const mediaObserver = new ResizeObserver(() => {
+    if (!jump && !resizing) onResize();
   });
+  document.querySelectorAll('[data-exhibit-media]').forEach(media => mediaObserver.observe(media));
 
+  const rose = document.querySelector<HTMLCanvasElement>('[data-rose]');
+  let disposeRose: (() => void) | undefined;
+  const loadRose = new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting || !rose) return;
+    observer.disconnect();
+    void import('./rose-preview').then(({previewRose}) => { disposeRose = previewRose(rose); });
+  }, {rootMargin: '650px'});
+  if (rose) loadRose.observe(rose);
+  document.querySelectorAll('.experience-main details').forEach(detail => {
+    detail.addEventListener('toggle', () => ScrollTrigger.refresh());
+  });
   rebuildMotion();
+  if (document.documentElement.dataset.motion === 'full' && scrollY < 5 && !location.hash) {
+    gsap.from('.act-intro .act-copy > *', { y:30, opacity:0, duration:.82, stagger:.085, ease:'power3.out', clearProps:'transform,opacity' });
+  }
   void document.fonts?.ready.then(() => { onResize(); if (!returningFromHistory) requestAnimationFrame(onHashChange); });
   if (!returningFromHistory) requestAnimationFrame(onHashChange);
   window.addEventListener('pagehide', (event) => {
@@ -332,6 +468,11 @@ function init() {
     resizing = false;
     // Keep lifecycle listeners when this document is stored in the back/forward cache.
     if (event.persisted) return;
+    mediaObserver.disconnect();
+    navigation.abort();
+    cancelJump();
+    loadRose.disconnect();
+    disposeRose?.();
     window.removeEventListener('scroll', updateHeader);
     reduced.removeEventListener('change', onPreferenceChange);
     window.removeEventListener('resize', onResize);

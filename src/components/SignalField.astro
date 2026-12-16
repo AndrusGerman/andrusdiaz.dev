@@ -1,0 +1,23 @@
+---
+const paths = Array.from({length: 38}, (_, i) =>
+  `M-60 ${870-i*5} C370 ${910-i*11} 600 ${620+i*8} 900 ${634-i*4} S1310 ${140+i*11} 1700 ${188+i*6}`
+);
+---
+<svg class="signal-field" viewBox="0 0 1600 900" preserveAspectRatio="none" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="signal-ink" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#4cacc5" stop-opacity="0"/>
+      <stop offset=".41" stop-color="#72dbff" stop-opacity=".22"/>
+      <stop offset=".7" stop-color="#ff783c" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#ffa352" stop-opacity=".52"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#signal-ink)" stroke-width=".8">
+    {paths.map((d) => <path d={d}/>)}
+  </g>
+  <g class="pulses">
+    {paths.filter((_, i) => i%5===1).map((d,i) => (
+      <path d={d} pathLength="1000" stroke={i%2?'#ffd4a1':'#89f6ff'} style={`animation-delay:-${i*1.86}s;animation-duration:${4+i*.33}s`}/>
+    ))}
+  </g>
+</svg>

@@ -74,7 +74,7 @@ const projects = [
     id: '01',
     eyebrow: 'ECOSISTEMA / OPERACIÓN',
     title: 'Kaido',
-    description: 'La capa común detrás de productos que necesitan identidad, pagos, ventas y una operación que se pueda mirar de frente.',
+    description: 'Fundé Kaido para construir productos que comparten servicios de identidad, pagos y monitoreo. Así puedo operar varias aplicaciones desde una misma plataforma.',
     stack: 'k3s · PostgreSQL · MongoDB · Grafana',
     status: 'en construcción · 2026',
     accent: 'lime',
@@ -83,7 +83,7 @@ const projects = [
     id: '02',
     eyebrow: 'SAAS / MULTI-TENANT',
     title: 'linko.store',
-    description: 'Ventas e inventario para equipos que necesitan una superficie simple y un backend preparado para crecer.',
+    description: 'Un comercio registra una venta y consulta qué queda en inventario desde el mismo lugar. Cada negocio trabaja con sus propios datos.',
     stack: 'Go · Angular · CloudNativePG',
     status: 'producto de Kaido',
     accent: 'cyan',
@@ -92,8 +92,8 @@ const projects = [
     id: '03',
     eyebrow: 'PAGOS / VENEZUELA',
     title: 'Pabilo',
-    description: 'Verificación de pagos tipo Stripe para un contexto donde las transferencias y los métodos locales exigen otra lectura del sistema.',
-    stack: 'MongoDB · APIs · integraciones',
+    description: 'Creé Pabilo para que los comercios venezolanos puedan verificar un Pago Móvil o una transferencia desde su tienda. Publiqué un SDK para TypeScript e integraciones para WooCommerce y Odoo.',
+    stack: 'TypeScript · MongoDB · API de pagos',
     status: 'producto de Kaido',
     accent: 'amber',
   },
@@ -118,10 +118,14 @@ const projects = [
 ];
 
 const stackGroups = [
-  ['ORQUESTACIÓN', 'Kubernetes', 'k3s', 'GKE', 'Kustomize', 'Ingress'],
+  ['LENGUAJES', 'Go', 'TypeScript', 'JavaScript', 'Python', 'Dart'],
+  ['INTERFACES', 'Angular', 'React', 'Flutter', 'Astro', 'Three.js'],
+  ['SERVICIOS', 'Node.js', 'REST', 'gRPC', 'WebSockets', 'RabbitMQ'],
   ['DATOS', 'PostgreSQL', 'CloudNativePG', 'Cloud SQL', 'MongoDB', 'Redis'],
-  ['SEÑALES', 'OpenTelemetry', 'Prometheus', 'Grafana', 'Cloud Monitoring', 'Cloud Logging'],
-  ['ENTREGA', 'GitHub Actions', 'Cloudflare Tunnels', 'WireGuard', 'KEDA', 'GCS / CDN'],
+  ['PLATAFORMA', 'Linux', 'Docker', 'Kubernetes', 'k3s', 'GKE'],
+  ['NUBE Y REDES', 'Google Cloud', 'AWS', 'Cloudflare Tunnels', 'WireGuard', 'Ingress'],
+  ['ENTREGA', 'GitHub Actions', 'Flux', 'Kustomize', 'KEDA', 'External Secrets'],
+  ['OBSERVABILIDAD', 'OpenTelemetry', 'Prometheus', 'Grafana', 'Cloud Monitoring', 'Cloud Logging'],
 ];
 ---
 

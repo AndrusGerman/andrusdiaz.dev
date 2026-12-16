@@ -1,29 +1,32 @@
 # andrusdiaz.dev
 
-Página personal de Andrus Díaz construida con Astro. Es un archivo visual de productos, infraestructura, observabilidad, código abierto y juegos creados o impulsados por Andrus.
+[andrusdiaz.dev](https://andrusdiaz.dev/) reúne los productos que construyo en Kaido, mi trabajo como SRE y los experimentos que publico desde Venezuela.
+
+## Recorrido
+
+- [Productos](https://andrusdiaz.dev/#proyectos) · Kaido, Pabilo y linko.store
+- [Laboratorio](https://andrusdiaz.dev/#laboratorio) · [Rosa Eterna](https://rose.andrusdiaz.dev/), [AuraMesh](https://aura-mesh.andrusdiaz.dev/), [Crónicas del Slime](https://andrusdiaz.dev/#slime) y [Bombona Club](https://andrusdiaz.dev/#bombona)
+- [Trayectoria](https://andrusdiaz.dev/#trayectoria) y [stack](https://andrusdiaz.dev/#stack)
+
+Astro genera el sitio estático. TypeScript, Three.js, GSAP y Canvas animan el modelo de hardware y los experimentos. El control de movimiento permite pausar las animaciones y la página respeta la preferencia de movimiento reducido del sistema.
 
 ## Desarrollo
+
+Con Node.js 22 y npm
 
 ```powershell
 npm ci
 npm run dev
+npm run check
 npm run build
+npm run preview
 ```
 
 ## Publicación
 
-```powershell
-./scripts/build-deploy.ps1
-```
+Al subir cambios del sitio a `main`, [GitHub Actions](.github/workflows/build-and-deploy.yml) valida y compila el proyecto, publica la imagen de Nginx y guarda su digest en Git. Flux aplica esa versión en Kubernetes. Los subdominios se despliegan por separado.
 
-La imagen se publica como `southamerica-east1-docker.pkg.dev/gen-lang-client-0331944990/kaido-group/andrusdiaz:<tag>` y la home se despliega en el namespace Kubernetes `andrusdiaz` para `https://andrusdiaz.dev`.
-
-Los subdominios de proyectos se mantienen separados de la home. Subdominios publicados:
-
-- [`bombona.andrusdiaz.dev`](https://bombona.andrusdiaz.dev/)
-- [`slime.andrusdiaz.dev`](https://slime.andrusdiaz.dev/)
-
-Detalles de infraestructura y autenticación: [k8s/README.md](k8s/README.md).
+Consulta el [flujo de publicación](docs/ci-cd.md) y la [configuración de Kubernetes](k8s/README.md).
 
 ## Medios
 

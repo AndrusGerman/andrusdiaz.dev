@@ -1,23 +1,32 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export interface SystemsWorld {
   setProgress(progress: number): void;
   dispose(): void;
 }
 
-/** A small, real-time hardware diorama. Scroll is the only director of the camera. */
+/** A small, real-time hardware diorama. The camera follows the story while the visitor rotates the assembly. */
 export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
   const renderer = new THREE.WebGLRenderer({
     canvas, alpha: true, antialias: true, powerPreference: 'high-performance',
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.35;
+  renderer.toneMappingExposure = 1.06;
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x090f18, 0.025);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 85);
+  const environment = new RoomEnvironment();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const reflections = pmrem.fromScene(environment, .04, .1, 100, { size: 64 });
+  environment.dispose();
+  pmrem.dispose();
+  scene.environment = reflections.texture;
+  scene.environmentIntensity = .58;
   const world = new THREE.Group();
   scene.add(world);
   const geometries = new Set<THREE.BufferGeometry>();
@@ -31,17 +40,18 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
     return material;
   };
   const box = keepGeometry(new THREE.BoxGeometry(1, 1, 1));
+  const rounded = keepGeometry(new RoundedBoxGeometry(1, 1, 1, 2, .05));
   const cylinder = keepGeometry(new THREE.CylinderGeometry(1, 1, 1, 16));
   const torus = keepGeometry(new THREE.TorusGeometry(1, 0.055, 6, 36));
-  const packetGeometry = keepGeometry(new THREE.IcosahedronGeometry(0.045, 0));
+  const packetGeometry = keepGeometry(new THREE.IcosahedronGeometry(0.065, 1));
   const material = (color: number, metalness: number, roughness: number) =>
     keepMaterial(new THREE.MeshStandardMaterial({ color, metalness, roughness }));
-  const pcb = material(0x122f31, 0.5, 0.38);
+  const pcb = material(0x0c2437, 0.6, 0.26);
   const pcbDark = material(0x101e27, 0.5, 0.4);
-  const aluminium = material(0x9aadb7, 0.86, 0.27);
+  const aluminium = material(0x91acc4, 0.94, 0.22);
   const blackMetal = material(0x26333b, 0.78, 0.32);
   const ceramic = material(0x10171e, 0.25, 0.45);
-  const copper = material(0xc3874d, 0.76, 0.3);
+  const copper = material(0xe8803d, 0.76, 0.24);
   const gold = material(0xdfb879, 0.72, 0.3);
   const cyan = keepMaterial(new THREE.MeshStandardMaterial({
     color: 0x74e5e2, emissive: 0x2cbac3, emissiveIntensity: 2.1, roughness: 0.3,
@@ -74,7 +84,7 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
   const block = (
     parent: THREE.Object3D, mat: THREE.Material,
     position: [number, number, number], size: [number, number, number],
-  ) => mesh(parent, box, mat, position, size);
+  ) => mesh(parent, rounded, mat, position, size);
   const dummy = new THREE.Object3D();
   const instances = (
     parent: THREE.Object3D, geometry: THREE.BufferGeometry, mat: THREE.Material,
@@ -106,17 +116,22 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
   const key = new THREE.DirectionalLight(0xffd2a0, 4.6);
   key.position.set(-4, 7, 6);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x71c6ed, 3.7);
+  const rim = new THREE.DirectionalLight(0x45b8ff, 5.4);
   rim.position.set(5, 3, -5);
   scene.add(rim);
-  const coreLight = new THREE.PointLight(0x4bd8de, 10, 8, 2);
+  const coreLight = new THREE.PointLight(0x31ccff, 6, 8, 2);
   coreLight.position.set(0, 1.8, 0);
   world.add(coreLight);
+
+  const warm = new THREE.PointLight(0xff5417, 12, 6);
+  warm.position.set(1.6, 1.3, 1.4);
+  world.add(warm);
 
   // Machined foundation, floating PCB, standoffs and exposed signal paths.
   const core = new THREE.Group();
   world.add(core);
   block(core, blackMetal, [0, -0.36, 0], [5.15, 0.22, 3.65]);
+  block(core, cyan, [0, -.245, 0], [5.02, .022, 3.51]);
   block(core, aluminium, [0, -0.23, 0], [4.98, 0.045, 3.48]);
   block(core, pcb, [0, 0, 0], [4.9, 0.13, 3.4]);
   block(core, copper, [0, 0.072, -1.58], [4.65, 0.016, 0.025]);
@@ -174,7 +189,11 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
   block(socket, ceramic, [0, 0.15, 0], [1.62, 0.18, 1.62]);
   block(socket, copper, [0, 0.255, 0], [1.42, 0.035, 1.42]);
   block(socket, aluminium, [0, 0.33, 0], [1.24, 0.12, 1.24]);
-  block(socket, cyan, [0, 0.399, 0], [0.72, 0.014, 0.72]);
+  block(socket, amber, [0, .399, 0], [.94, .022, .94]);
+  instances(socket, box, cyan, 16, (i,o) => {
+    o.position.set((i%4-1.5)*.218, .416, (Math.floor(i/4)-1.5)*.218);
+    o.scale.set(.20,.012,.20);
+  });
   instances(socket, box, gold, 44, (i, o) => {
     const side = Math.floor(i / 11);
     const offset = -0.65 + (i % 11) * 0.13;
@@ -203,6 +222,74 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
     o.scale.set(0.045, 0.065, 1.96);
   });
   block(canopy, amber, [0, 0.035, 0.95], [0.65, 0.025, 0.025]);
+
+  // Silk-screened cover with contact pads and an illuminated edge.
+  block(canopy, blackMetal, [0, .04, 0], [1.88, .082, 1.82]);
+  block(canopy, amber, [0, -.025, 0], [1.99, .017, 1.92]);
+  const stamp = document.createElement('canvas');
+  stamp.width = stamp.height = 512;
+  const ink = stamp.getContext('2d')!;
+  ink.fillStyle = '#102338';
+  ink.fillRect(0, 0, 512, 512);
+  ink.strokeStyle = '#7499b4';
+  ink.lineWidth = 2;
+  ink.strokeRect(16,16,480,480);
+  ink.fillStyle = '#fbe7cd';
+  ink.font = 'bold 184px Arial';
+  ink.textAlign = 'center';
+  ink.fillText('AD', 256, 302);
+  ink.font = 'bold 21px monospace';
+  ink.fillText('S Y S T E M S   /   0 1', 256, 352);
+  ink.fillStyle = '#ff9148';
+  for (let i=0;i<28;i++) ink.fillRect(48+i*15,440, i%3 ? 5 : 10, 20);
+  ink.fillRect(48,48,66,14);
+  ink.fillStyle = '#7fecff';
+  ink.fillRect(394,48,66,14);
+  const label = new THREE.CanvasTexture(stamp);
+  label.colorSpace = THREE.SRGBColorSpace;
+  label.anisotropy = Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const plate = mesh(canopy, keepGeometry(new THREE.PlaneGeometry(1.82,1.76)),
+    keepMaterial(new THREE.MeshStandardMaterial({ map:label, metalness:.42, roughness:.35 })),
+    [0,.083,0], [1,1,1]);
+  plate.rotation.x = -Math.PI/2;
+
+  const halo = document.createElement('canvas');
+  halo.width = halo.height = 128;
+  const light = halo.getContext('2d')!;
+  const falloff = light.createRadialGradient(64,64,0,64,64,64);
+  falloff.addColorStop(0,'#fff');
+  falloff.addColorStop(.18,'#ffffff76');
+  falloff.addColorStop(.55,'#ffffff1c');
+  falloff.addColorStop(1,'#ffffff00');
+  light.fillStyle = falloff;
+  light.fillRect(0,0,128,128);
+  const flare = new THREE.CanvasTexture(halo);
+  function glow(parent: THREE.Object3D, color:number, size:number, x:number, y:number, z:number) {
+    const sprite = new THREE.Sprite(keepMaterial(new THREE.SpriteMaterial({
+      map:flare, color, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:.74,
+    })));
+    sprite.position.set(x,y,z);
+    sprite.scale.setScalar(size);
+    parent.add(sprite);
+    return sprite;
+  }
+  const die = glow(socket,0x33ddff,2.25,0,.54,0);
+  glow(canopy,0xff6511,1.25,0,.02,.98);
+  for(let i=0;i<8;i++) glow(core,0x1bddff,.45,2.34,.19,-1.12+i*.28);
+  const sparks = keepGeometry(new THREE.BufferGeometry());
+  const xyz:number[] = [], rgb:number[] = [];
+  for (let i=0;i<620;i++) {
+    const a = i*2.39996, r = 2.9 + Math.random()*5;
+    xyz.push(Math.sin(a)*r, (Math.random()-.5)*7, Math.cos(a)*r);
+    rgb.push(...(i%3 ? [.19,.7,1] : [1,.38,.12]));
+  }
+  sparks.setAttribute('position', new THREE.Float32BufferAttribute(xyz,3));
+  sparks.setAttribute('color', new THREE.Float32BufferAttribute(rgb,3));
+  const motes = new THREE.Points(sparks,keepMaterial(new THREE.PointsMaterial({
+    size:.065, map:flare, opacity:.94, vertexColors:true, transparent:true, depthWrite:false,
+    blending:THREE.AdditiveBlending,
+  })));
+  scene.add(motes);
 
   // Product cartridges: a storage module, a relay/radio and a compute radiator.
   const fans: THREE.Group[] = [];
@@ -277,6 +364,10 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
     world.add(rack);
     racks.push(rack);
     block(rack, blackMetal, [0, 0.6, 0], [1.55, 1.65, 1.18]);
+    block(rack, cyan, [0, 1.37, .62], [1.44,.033,.042]);
+    block(rack, amber, [0, -.23, .62], [1.44,.026,.042]);
+    glow(rack,0x17caff,1.45,.45,.66,.77);
+    glow(rack,0xff6515,.72,-.58,-.21,.65);
     block(rack, aluminium, [0, 1.45, 0], [1.63, 0.06, 1.26]);
     instances(rack, box, aluminium, 2, (j, o) => {
       o.position.set(j ? 0.77 : -0.77, 0.6, 0.62);
@@ -303,6 +394,8 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
   const network = new THREE.Group();
   world.add(localLinks, network);
   const paths: THREE.CatmullRomCurve3[] = [];
+  const wireBlue = keepMaterial(new THREE.MeshBasicMaterial({color:0x26ccee, transparent:true, opacity:.54}));
+  const wireOrange = keepMaterial(new THREE.MeshBasicMaterial({color:0xff7e33, transparent:true, opacity:.8}));
   function cable(parent: THREE.Object3D, end: THREE.Vector3, start: THREE.Vector3, height: number) {
     const path = new THREE.CatmullRomCurve3([
       start,
@@ -310,8 +403,8 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
       new THREE.Vector3(start.x * 0.25 + end.x * 0.75, height, end.z),
       end,
     ]);
-    const tube = keepGeometry(new THREE.TubeGeometry(path, 36, 0.016, 4, false));
-    parent.add(new THREE.Mesh(tube, copper));
+    const tube = keepGeometry(new THREE.TubeGeometry(path, 44, .024, 6, false));
+    parent.add(new THREE.Mesh(tube, parent === network ? wireBlue : wireOrange));
     const glowGeometry = keepGeometry(new THREE.BufferGeometry().setFromPoints(path.getPoints(70)));
     parent.add(new THREE.Line(glowGeometry, fiberMaterial));
     paths.push(path);
@@ -326,7 +419,9 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
   ));
   cable(network, rackDestinations[1].clone(), rackDestinations[0].clone(), 0.15);
   cable(network, rackDestinations[2].clone(), rackDestinations[1].clone(), -0.4);
-  const packets = new THREE.InstancedMesh(packetGeometry, cyan, paths.length * 2);
+  const trail = 8;
+  const packets = new THREE.InstancedMesh(packetGeometry, cyan, paths.length * 2 * trail);
+  const packetLight = paths.flatMap((_, i) => Array.from({length:2}, () => glow(world, i<3 ? 0xff7134 : 0x0dcaff, .82, 0,0,0)));
   packets.frustumCulled = false;
   world.add(packets);
 
@@ -341,6 +436,38 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
   }));
   const grid = lineSegments(world, gridCoordinates, gridMat);
 
+  const input = new AbortController();
+  const { signal } = input;
+  const pointer = new THREE.Vector2();
+  const aim = new THREE.Vector2();
+  let drag: {x:number; y:number; id:number} | undefined;
+  let yaw = 0, pitch = 0, turn = 0, tilt = 0;
+  canvas.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    drag = {x:e.clientX, y:e.clientY, id:e.pointerId};
+    canvas.setPointerCapture(e.pointerId);
+  }, {signal});
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    yaw += (e.clientX - drag.x) * .009;
+    pitch = THREE.MathUtils.clamp(pitch + (e.clientY - drag.y) * .005, -.38, .6);
+    drag.x=e.clientX;
+    drag.y=e.clientY;
+  }, {signal});
+  canvas.addEventListener('lostpointercapture', () => { drag = undefined; }, {signal});
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || drag) return;
+    aim.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5);
+  }, {signal, passive:true});
+  document.querySelectorAll<HTMLElement>('[data-spin]').forEach(button => {
+    button.addEventListener('click', () => { yaw += Number(button.dataset.spin)*Math.PI/3; }, {signal});
+  });
+  document.querySelector('[data-reset-world]')?.addEventListener('click', () => {
+    yaw = Math.round(turn/(Math.PI*2))*Math.PI*2;
+    pitch = 0;
+  }, {signal});
+
+  let targetProgress = 0;
   let progress = 0;
   let mobile = false;
   let disposed = false;
@@ -360,8 +487,8 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
     const assembly = smooth(0, 0.24, progress);
     const deploy = smooth(0.26, 0.62, progress);
     const operate = smooth(0.64, 0.97, progress);
-    cooler.position.y = THREE.MathUtils.lerp(1.1, 0.46, assembly) + deploy * 0.92;
-    canopy.position.y = THREE.MathUtils.lerp(1.88, 1.06, assembly) + deploy * 1.05;
+    cooler.position.y = THREE.MathUtils.lerp(1.24, .48, assembly) + deploy * .68;
+    canopy.position.y = THREE.MathUtils.lerp(2.39, 1.06, assembly) + deploy * .94;
     socket.position.y = (1 - assembly) * 0.12;
     modules.forEach((module, i) => {
       module.position.copy(moduleDestinations[i]).multiplyScalar(deploy);
@@ -382,34 +509,59 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
     network.scale.setScalar(Math.max(0.001, smooth(0.08, 0.9, operate)));
     gridMat.opacity = 0.07 + operate * 0.045;
     grid.scale.setScalar(0.56 + 0.44 * deploy);
-    // The lens pulls back to reveal the larger system, then makes a small lateral arc.
-    const dolly = deploy * 0.26 + operate * 0.3;
-    if (mobile) {
-      const portrait = Math.max(1, 0.62 / camera.aspect);
-      camera.position.set((7.8 - operate * 2.6) * portrait * (1 + dolly), (7 + operate) * portrait * (1 + dolly), (11.5 + operate * 1.2) * portrait * (1 + dolly));
-      lookAt.set(0, 0.1 + deploy * 0.2, -operate * 0.4);
-      world.position.set(0, 0, 0);
-    } else {
-      camera.position.set((8.3 - operate * 3.2) * (1 + dolly), (6.6 + operate * 0.9) * (1 + dolly), (10.2 + operate * 1.3) * (1 + dolly));
-      lookAt.set(-2.9 - deploy * 1.15 - operate * 0.45, 0.05, -operate * 0.45);
-      world.position.set(0.55, 0, 0);
-    }
+    // Fit the entire assembly in its own viewport, even in portrait.
+    const radius = 3.67 - assembly*.27 + deploy*2.02 + operate*2.65;
+    const distance = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov/2)) / Math.min(1,camera.aspect);
+    const angle = .68 - assembly*1.08 + deploy*1.12 - operate*.57;
+    const elevation = .56 + assembly*.26 - deploy*.17 + operate*.18;
+    lookAt.set(0, .72 - assembly*.53 + deploy*.17, -operate*.44);
+    camera.position.setFromSphericalCoords(distance, Math.PI/2-elevation, angle).add(lookAt);
     camera.lookAt(lookAt);
+    world.rotation.y = turn + .12*Math.sin(elapsed*.44) + pointer.x*.16;
+    world.rotation.x = tilt + .033*Math.sin(elapsed*.7) + pointer.y*.11;
+    world.position.y = Math.sin(elapsed*1.12)*.068;
+    canopy.position.y += Math.sin(elapsed*1.55)*.08*(1-assembly+deploy);
+    cooler.position.y += Math.sin(elapsed*1.55-.5)*.046*(1-assembly+deploy);
   }
 
   function animateDetails(delta: number) {
     elapsed += delta;
+    const ease = 1-Math.exp(-delta*9);
+    pointer.lerp(aim,ease);
+    progress += (targetProgress-progress)*ease;
+    turn += (yaw-turn)*ease;
+    tilt += (pitch-tilt)*ease;
+    motes.rotation.y = elapsed*.027 + progress*.66;
+    motes.position.y = .4*Math.sin(elapsed*.4);
+    coreLight.intensity = 7 + Math.sin(elapsed*2.4)*2;
+    die.material.opacity = .67 + .19*Math.sin(elapsed*2.4);
+    warm.intensity = 8 + 3*Math.cos(elapsed*1.8);
+    compose();
     fans.forEach((blades, i) => { blades.rotation.y = elapsed * (i === 0 ? 2.8 : 2.1); });
     cyan.emissiveIntensity = 1.85 + Math.sin(elapsed * 1.4) * 0.18;
     const localActive = smooth(0.53, 0.62, progress);
     const remoteActive = smooth(0.78, 0.95, progress);
+    packets.visible = localActive > 0;
+    if (!packets.visible) {
+      packetLight.forEach(sprite => {sprite.visible = false;});
+      return;
+    }
     paths.forEach((path, i) => {
       for (let j = 0; j < 2; j++) {
-        dummy.position.copy(path.getPointAt((elapsed * 0.12 + i * 0.137 + j * 0.5) % 1));
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.setScalar(i < 3 ? localActive : remoteActive);
-        dummy.updateMatrix();
-        packets.setMatrixAt(i * 2 + j, dummy.matrix);
+        const phase = elapsed * .18 + i*.137 + j*.5;
+        const intensity = i<3 ? localActive : remoteActive;
+        const sprite = packetLight[i*2+j];
+        sprite.visible = intensity > .01;
+        if (sprite.visible) {
+          path.getPointAt(phase%1, sprite.position);
+          sprite.scale.setScalar(intensity * 1.15);
+        }
+        for(let k=0;k<trail;k++) {
+          path.getPointAt((1+phase-k*.009)%1, dummy.position);
+          dummy.scale.setScalar(intensity*(1-k/trail));
+          dummy.updateMatrix();
+          packets.setMatrixAt((i*2+j)*trail+k,dummy.matrix);
+        }
       }
     });
     packets.instanceMatrix.needsUpdate = true;
@@ -503,6 +655,10 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
     world.traverse((object) => {
       if (object instanceof THREE.InstancedMesh) object.dispose();
     });
+    input.abort();
+    label.dispose();
+    flare.dispose();
+    reflections.dispose();
     geometries.forEach((geometry) => geometry.dispose());
     materials.forEach((mat) => mat.dispose());
     scene.clear();
@@ -532,8 +688,7 @@ export function createSystemsWorld(canvas: HTMLCanvasElement): SystemsWorld {
   return {
     setProgress(value: number) {
       if (disposed || !Number.isFinite(value)) return;
-      progress = THREE.MathUtils.clamp(value, 0, 1);
-      compose();
+      targetProgress = THREE.MathUtils.clamp(value, 0, 1);
     },
     dispose,
   };

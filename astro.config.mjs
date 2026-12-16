@@ -10,7 +10,6 @@ export default defineConfig({
   devToolbar: { enabled: false },
   vite: {
     optimizeDeps: {
-      disabled: true,
       include: [],
       noDiscovery: true,
     },
