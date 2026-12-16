@@ -11,7 +11,7 @@ resources:
 images:
   - name: andrusdiaz-home
     newName: southamerica-east1-docker.pkg.dev/gen-lang-client-0331944990/kaido-group/andrusdiaz
-    digest: sha256:e3254b395ec905e02e97d18899d50a8e3b446b76f4919ea89e1ad60a1982b92b
+    digest: sha256:a5c66d34326c6bebdca5a146f67411ca1ef0c2b247941b0ba00d46e2fe011599
   - name: bombona
     newName: southamerica-east1-docker.pkg.dev/gen-lang-client-0331944990/kaido-group/bombona
     newTag: kaido-20260919-bombona-1
